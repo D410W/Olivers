@@ -1,6 +1,7 @@
 [package]
-name = "rasterizer_pencil"
+name = "olivers"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+bytemuck = "1.25.0"
