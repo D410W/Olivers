@@ -1,26 +1,55 @@
+use std::{fmt, error};
+
+#[derive(Debug)]
+pub enum CanvasError {
+  DimensionsMismatch{len: usize, width: usize, height: usize},
+}
+
+impl fmt::Display for CanvasError {
+  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    match self {
+      CanvasError::DimensionsMismatch{len, width, height} => write!(f,
+        "Slice passed to Canvas::from_slice has lenght {len}, which should've been equal to width ({width}) * height ({height})."
+      ),
+    }
+  }
+}
+
+impl error::Error for CanvasError {}
+
 pub struct Canvas<'a> {
-  pub(crate) pixels: Option<&'a mut [u32]>,
+  pub(crate) pixels: &'a mut [u32],
   pub(crate) width: usize,
   pub(crate) height: usize,
 }
 
 impl<'a> Canvas<'a> {
-  pub fn has_pixels(&self) -> bool {
-    self.pixels.is_some()
-  }
-  pub fn split_rows(&mut self, lines_per_row: usize) -> Option< Vec<Canvas<'a>> > {
-    if !self.has_pixels() { return None; }
+  pub fn from_slice(slice: &'a mut [u32], width: usize, height: usize) -> Result<Canvas<'a>, CanvasError> {
+    if slice.len() != width * height {
+      return Err(CanvasError::DimensionsMismatch{ len: slice.len(), width, height });
+    }
     
-    let mut pixels = self.pixels.take().unwrap();
-    let rows = pixels
+    Ok(Canvas{
+      pixels: slice,
+      width,
+      height,
+    })
+  }
+
+  pub fn split_rows(self, lines_per_row: usize) -> Vec<Canvas<'a>> {
+    let rows = self.pixels
       .chunks_mut(lines_per_row * self.width)
       .map(|slice| Canvas{
         width: self.width,
         height: slice.len() / self.width,
-        pixels: Some(slice),
+        pixels: slice,
       })
       .collect();
     
-    return Some(rows);
+    return rows;
+  }
+  
+  pub fn get(&self, idx: usize) -> u32 {
+    self.pixels[idx]
   }
 }

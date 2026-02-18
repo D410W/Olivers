@@ -1,21 +1,18 @@
 use crate::canvas::Canvas;
 
-pub fn fill(canvas: Canvas, color: u32) {
-  if let Some(pixels) = canvas.pixels {
-    pixels[0..(canvas.width * canvas.height)].fill(color);
-  }
+pub fn fill(canvas: &mut Canvas, color: u32) {
+  canvas.pixels.fill(color);
 }
 
 #[inline(always)]
-pub fn safe_set_pixel(pixels: &mut [u32], p_width: usize, p_height: usize,
-                      x: isize, y: isize,
-                      color: u32) -> bool {
+pub fn safe_set_pixel(canvas: &mut Canvas, x: isize, y: isize, color: u32) -> bool {
+  
   if x >= 0 && y >= 0 {
     let x = x as usize;
     let y = y as usize;
     
-    if x < p_width && y < p_height {
-      pixels[y * p_width + x] = color;
+    if x < canvas.width && y < canvas.height {
+      canvas.pixels[y * canvas.width + x] = color;
       return true;
     }
   }
@@ -23,7 +20,7 @@ pub fn safe_set_pixel(pixels: &mut [u32], p_width: usize, p_height: usize,
   return false;
 }
 
-pub fn draw_line(pixels: &mut [u32], p_width: usize, p_height: usize,
+pub fn draw_line(canvas: &mut Canvas,
                  x0: usize, y0: usize, x1: usize, y1: usize,
                  color: u32) {
   let dx = (x1 as isize - x0 as isize).abs();
@@ -40,8 +37,8 @@ pub fn draw_line(pixels: &mut [u32], p_width: usize, p_height: usize,
     let mut d = (2*dx - dy) as isize;
     
     for _ in 0..=dy {
-      if y < 0 || x < 0 || y >= p_height as isize || x >= p_width as isize { continue; }
-      pixels[y as usize * p_width + x as usize] = color;
+      if y < 0 || x < 0 || y >= canvas.height as isize || x >= canvas.width as isize { continue; }
+      canvas.pixels[y as usize * canvas.width + x as usize] = color;
       
       if d > 0 {
         x += sx;
@@ -56,8 +53,8 @@ pub fn draw_line(pixels: &mut [u32], p_width: usize, p_height: usize,
     let mut d = (2*dy - dx) as isize;
     
     for _ in 0..=dx {
-      if y < 0 || x < 0 || y >= p_height as isize || x >= p_width as isize { continue; }
-      pixels[y as usize * p_width + x as usize] = color;
+      if y < 0 || x < 0 || y >= canvas.height as isize || x >= canvas.width as isize { continue; }
+      canvas.pixels[y as usize * canvas.width + x as usize] = color;
       
       if d > 0 {
         y += sy;
@@ -71,10 +68,10 @@ pub fn draw_line(pixels: &mut [u32], p_width: usize, p_height: usize,
   }
 }
 
-pub fn fill_rect(pixels: &mut [u32], p_width: usize, p_height: usize,
+pub fn fill_rect(canvas: &mut Canvas,
                  rect_x: isize, rect_y: isize, rect_width: usize, rect_height: usize,
                  color: u32) {
-  if rect_x >= p_width as isize || rect_y >= p_height as isize { return; }
+  if rect_x >= canvas.width as isize || rect_y >= canvas.height as isize { return; }
   let mut rect_width = rect_width as isize;
   let mut rect_height = rect_height as isize;
   
@@ -90,10 +87,10 @@ pub fn fill_rect(pixels: &mut [u32], p_width: usize, p_height: usize,
   let rect_x = rect_x.max(0) as usize;
   let rect_y = rect_y.max(0) as usize;
   
-  let safe_rect_height = (rect_y + rect_height).min(p_height) - rect_y;
-  let safe_rect_width = (rect_x + rect_width).min(p_width) - rect_x;
+  let safe_rect_height = (rect_y + rect_height).min(canvas.height) - rect_y;
+  let safe_rect_width = (rect_x + rect_width).min(canvas.width) - rect_x;
   
-  pixels.chunks_exact_mut(p_width)
+  canvas.pixels.chunks_exact_mut(canvas.width)
     .skip(rect_y)
     .take(safe_rect_height)
     .for_each(|row| {
@@ -101,30 +98,30 @@ pub fn fill_rect(pixels: &mut [u32], p_width: usize, p_height: usize,
     });
 }
 
-pub fn outline_rect(pixels: &mut [u32], p_width: usize, p_height: usize,
-                    rect_x: isize, rect_y: isize, rect_width: usize, rect_height: usize, //line_width: usize
+pub fn outline_rect(canvas: &mut Canvas,
+                    rect_x: isize, rect_y: isize, rect_width: usize, rect_height: usize, // line_width: usize
                     color: u32) {
-  if rect_x >= p_width as isize || rect_y >= p_height as isize { return; }
+  if rect_x >= canvas.width as isize || rect_y >= canvas.height as isize { return; }
     
-  draw_line(pixels, p_width, p_height,
+  draw_line(canvas,
            (rect_x                      ) as usize, (rect_y                       ) as usize,
            (rect_x + rect_width as isize) as usize, (rect_y                       ) as usize,
             color);
-  draw_line(pixels, p_width, p_height,
+  draw_line(canvas,
            (rect_x                      ) as usize, (rect_y + rect_height as isize) as usize,
            (rect_x + rect_width as isize) as usize, (rect_y + rect_height as isize) as usize,
             color);
-  draw_line(pixels, p_width, p_height,
+  draw_line(canvas,
            (rect_x                      ) as usize, (rect_y                       ) as usize,
            (rect_x                      ) as usize, (rect_y + rect_height as isize) as usize,
             color);
-  draw_line(pixels, p_width, p_height,
+  draw_line(canvas,
            (rect_x + rect_width as isize) as usize, (rect_y                       ) as usize,
            (rect_x + rect_width as isize) as usize, (rect_y + rect_height as isize) as usize,
             color);
 }
 
-pub fn fill_circle(pixels: &mut [u32], p_width: usize, p_height: usize,
+pub fn fill_circle(canvas: &mut Canvas,
                    center_x: isize, center_y: isize, radius: usize,
                    color: u32) {
   let center_x = center_x as isize;
@@ -134,10 +131,10 @@ pub fn fill_circle(pixels: &mut [u32], p_width: usize, p_height: usize,
   for y in (0)..=(radius) {    
     for x in (0)..=(radius) {      
       if y*y + x*x <= radius*radius {
-        safe_set_pixel(pixels, p_width, p_height, center_x + x, center_y + y, color);
-        safe_set_pixel(pixels, p_width, p_height, center_x - x, center_y + y, color);
-        safe_set_pixel(pixels, p_width, p_height, center_x + x, center_y - y, color);
-        safe_set_pixel(pixels, p_width, p_height, center_x - x, center_y - y, color);
+        safe_set_pixel(canvas, center_x + x, center_y + y, color);
+        safe_set_pixel(canvas, center_x - x, center_y + y, color);
+        safe_set_pixel(canvas, center_x + x, center_y - y, color);
+        safe_set_pixel(canvas, center_x - x, center_y - y, color);
       } else {
         break;
       }
@@ -145,7 +142,7 @@ pub fn fill_circle(pixels: &mut [u32], p_width: usize, p_height: usize,
   }
 }
 
-pub fn outline_circle(pixels: &mut [u32], p_width: usize, p_height: usize,
+pub fn outline_circle(canvas: &mut Canvas,
                       center_x: isize, center_y: isize, radius: usize,
                       color: u32) {
   // only need to do 1/8th of circumference
@@ -156,20 +153,20 @@ pub fn outline_circle(pixels: &mut [u32], p_width: usize, p_height: usize,
     while x*x + y*y > radius*radius {
       y -= 1;
     }
-    safe_set_pixel(pixels, p_width, p_height, center_x + x, center_y + y, color);
-    safe_set_pixel(pixels, p_width, p_height, center_x - x, center_y + y, color);
-    safe_set_pixel(pixels, p_width, p_height, center_x + x, center_y - y, color);
-    safe_set_pixel(pixels, p_width, p_height, center_x - x, center_y - y, color);
+    safe_set_pixel(canvas, center_x + x, center_y + y, color);
+    safe_set_pixel(canvas, center_x - x, center_y + y, color);
+    safe_set_pixel(canvas, center_x + x, center_y - y, color);
+    safe_set_pixel(canvas, center_x - x, center_y - y, color);
 
-    safe_set_pixel(pixels, p_width, p_height, center_x + y, center_y + x, color);
-    safe_set_pixel(pixels, p_width, p_height, center_x - y, center_y + x, color);
-    safe_set_pixel(pixels, p_width, p_height, center_x + y, center_y - x, color);
-    safe_set_pixel(pixels, p_width, p_height, center_x - y, center_y - x, color);
+    safe_set_pixel(canvas, center_x + y, center_y + x, color);
+    safe_set_pixel(canvas, center_x - y, center_y + x, color);
+    safe_set_pixel(canvas, center_x + y, center_y - x, color);
+    safe_set_pixel(canvas, center_x - y, center_y - x, color);
   }
 }
 
-pub fn fill_triangle(pixels: &mut [u32], p_width: usize, p_height: usize,
-                      center_x: isize, center_y: isize, radius: usize,
-                      color: u32) {
+pub fn fill_triangle(canvas: &mut Canvas,
+                     center_x: isize, center_y: isize, radius: usize,
+                     color: u32) {
   
 }
