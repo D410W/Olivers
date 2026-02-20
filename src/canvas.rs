@@ -1,8 +1,10 @@
 use std::{fmt, error};
+use std::path::PathBuf;
 
 #[derive(Debug)]
 pub enum CanvasError {
   DimensionsMismatch{len: usize, width: usize, height: usize},
+  ExportFailure{path: PathBuf, io_error: std::io::Error},
 }
 
 impl fmt::Display for CanvasError {
@@ -10,6 +12,11 @@ impl fmt::Display for CanvasError {
     match self {
       CanvasError::DimensionsMismatch{len, width, height} => write!(f,
         "Slice passed to Canvas::from_slice has lenght {len}, which should've been equal to width ({width}) * height ({height})."
+      ),
+      CanvasError::ExportFailure{path, io_error} => write!(f,
+        "Failed to export to desired path: '{}' with io error: '{}'. Check path existence and permissions.",
+        path.display(),
+        io_error,
       ),
     }
   }
