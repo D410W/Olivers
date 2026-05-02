@@ -43,10 +43,11 @@ impl<'a> Canvas<'a> {
     })
   }
 
-  pub fn split_rows(self, lines_per_row: usize) -> Vec<Canvas<'a>> {
+  pub fn split_rows<'new>(self: &'new mut Canvas<'a>, lines_per_row: usize) -> Vec<Canvas<'new>> where
+    'a: 'new {
     let rows = self.pixels
       .chunks_mut(lines_per_row * self.width)
-      .map(|slice| Canvas{
+      .map(|slice| Canvas::<'new>{
         width: self.width,
         height: slice.len() / self.width,
         pixels: slice,

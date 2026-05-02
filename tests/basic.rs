@@ -53,19 +53,15 @@ fn canvas() {
   const BACKGROUND_COLOR: u32 = 0xFFFFFFFF;
   const FOREGROUND_COLOR: u32 = 0x4040D0FF;
 
-  let pixels = &mut vec![0u32; WIDTH*HEIGHT].into_boxed_slice();
+  let mut pixels = vec![0u32; WIDTH*HEIGHT].into_boxed_slice();
+  let mut canvas = canvas::Canvas::from_slice(&mut *pixels, WIDTH, HEIGHT).unwrap();
+  shapes::fill(&mut canvas, BACKGROUND_COLOR);
 
   {
-    let mut canvas = canvas::Canvas::from_slice(&mut *pixels, WIDTH, HEIGHT).unwrap();
-    
-    shapes::fill(&mut canvas, BACKGROUND_COLOR);
-    
     let mut canvases = canvas.split_rows(2);
     
     shapes::fill(&mut canvases[2], FOREGROUND_COLOR);
   }
-  
-  let canvas = canvas::Canvas::from_slice(pixels, WIDTH, HEIGHT).unwrap();
   
   let res = export::save_as_ppm(&canvas, "tests/canvas.ppm");
   assert!(res.is_ok());
@@ -81,9 +77,9 @@ fn export_video() {
   const FPS: usize = 10;
   const FRAMES: usize = 200;
 
-  let pixels = &mut vec![0u32; WIDTH*HEIGHT].into_boxed_slice();
+  let mut pixels = vec![0u32; WIDTH*HEIGHT].into_boxed_slice();
   let mut canvas = canvas::Canvas::from_slice(&mut *pixels, WIDTH, HEIGHT).unwrap();
-  
+    
   let mut video_writer = match export::save_as_y4m(&canvas, FPS, "tests/export_video.y4m", export::ComprTypeY4M::C420) {
     Ok(vw) => vw,
     Err(e) => panic!("{:?}", e),

@@ -165,8 +165,8 @@ pub fn outline_circle(canvas: &mut Canvas,
   }
 }
 
-// pub fn fill_triangle(canvas: &mut Canvas,
-//                      center_x: isize, center_y: isize, radius: usize,
-//                      color: u32) {
+pub fn fill_triangle(canvas: &mut Canvas,
+                     x1: isize, y1: isize, x2: isize, y2: isize, x3: isize, y3: isize,
+                     color: u32) {
   
-// }
+}
