@@ -1,6 +1,8 @@
 use std::{fmt, error};
 use std::path::PathBuf;
 
+use crate::color::RGBAColor;
+
 #[derive(Debug)]
 pub enum CanvasError {
   DimensionsMismatch{len: usize, width: usize, height: usize},
@@ -59,5 +61,29 @@ impl<'a> Canvas<'a> {
   
   pub fn get(&self, idx: usize) -> u32 {
     self.pixels[idx]
+  }
+  
+  pub fn set(&mut self, idx: usize, color: RGBAColor) {
+    self.pixels[idx] = color.to_u32();
+  }
+  
+  pub fn set_xy(&mut self, x: usize, y: usize, color: RGBAColor) {
+    self.pixels[y * self.width + x] = color.to_u32();
+  }
+  pub fn safe_set_xy(&mut self, x: isize, y: isize, color: RGBAColor) -> bool {
+    self.safe_set_xy_u32(x, y, color.to_u32())
+  }
+  pub fn safe_set_xy_u32(&mut self, x: isize, y: isize, color: u32) -> bool {
+    if x >= 0 && y >= 0 {
+      let x = x as usize;
+      let y = y as usize;
+      
+      if x < self.width && y < self.height {
+        self.pixels[y * self.width + x] = color;
+        return true;
+      }
+    }
+    
+    return false;
   }
 }

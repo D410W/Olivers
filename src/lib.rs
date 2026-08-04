@@ -1,4 +1,6 @@
-pub mod shapes;
+pub mod shapes_funcs;
 pub mod export;
 pub mod canvas;
+pub mod shapes;
+pub mod color;
 
