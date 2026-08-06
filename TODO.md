@@ -1,3 +1,3 @@
-- Implement fill_triangle in src/shapes.rs
-
-
+- Implement Xiaolin Wu's for every shape
+- implement rotation from softrendered
+- - implement trait for all objects that rotate them

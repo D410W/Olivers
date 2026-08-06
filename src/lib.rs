@@ -3,4 +3,4 @@ pub mod export;
 pub mod canvas;
 pub mod shapes;
 pub mod color;
-
+pub mod xml_parser;

@@ -32,6 +32,15 @@ pub struct Canvas<'a> {
   pub(crate) height: usize,
 }
 
+// pub type OwnedCanvas = Canvas<Vec<u32>>;
+// pub type BorrowedCanvas<'a> = Canvas<&'a mut [u32]>;
+
+// impl<P: AsMut<[u32]>> Canvas<P> {
+//     pub fn clear(&mut self, color: u32) {
+//         self.pixels.as_mut().fill(color);
+//     }
+// } // TODO implement this
+
 impl<'a> Canvas<'a> {
   pub fn from_slice(slice: &'a mut [u32], width: usize, height: usize) -> Result<Canvas<'a>, CanvasError> {
     if slice.len() != width * height {
