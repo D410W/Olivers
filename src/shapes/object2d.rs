@@ -1,21 +1,10 @@
-use crate::canvas::{Canvas, CanvasError};
+use crate::canvas::{Canvas, BorrowedCanvas};
 
-pub enum DrawMethod {
-  Bresenham,
-  BresenhamMidPoint,
-}
-
-pub struct Object2DVariables {
-  pub(crate) scale: (f32, f32),
-  pub(crate) thickness: f32,
-  pub(crate) draw_method: DrawMethod
-}
+pub struct Object2DVariables {}
 
 impl Object2DVariables {
-  pub fn new(scale: (f32, f32), thickness: f32) -> Self {
-    Self{
-      scale,
-      thickness,
+  pub fn new() -> Self {
+    Self {
       ..Default::default()
     }
   }
@@ -23,14 +12,16 @@ impl Object2DVariables {
 
 impl Default for Object2DVariables {
   fn default() -> Self {
-    Self{
-      scale: (1.0, 1.0),
-      thickness: 1.0,
-      draw_method: DrawMethod::Bresenham
-    }
+    Self {}
   }
 }
 
 pub trait Object2D {
-  fn draw(&self, canvas: &mut Canvas) -> Result<(), CanvasError>;
+  fn draw<A: AsMut<[u32]>>(&self, canvas: &mut Canvas<A>);
+
+  fn unsafe_draw<A: AsMut<[u32]>>(&self, canvas: &mut Canvas<A>);
+}
+
+pub trait Parallelize {
+  fn parallelize(canvases: Vec<BorrowedCanvas>) -> Vec<Self> where Self: Sized;
 }

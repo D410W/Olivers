@@ -1,3 +1,2 @@
-- Implement Xiaolin Wu's for every shape
-- implement rotation from softrendered
+- implement 3d rotation from softrendered
 - - implement trait for all objects that rotate them

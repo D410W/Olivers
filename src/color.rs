@@ -3,10 +3,10 @@ use std::io;
 
 #[derive(Clone, Copy)]
 pub struct RGBAColor {
-  r: f32,
-  g: f32,
-  b: f32,
-  a: f32,
+  pub r: f32,
+  pub g: f32,
+  pub b: f32,
+  pub a: f32,
 }
 
 // constructors
@@ -36,6 +36,15 @@ impl RGBAColor {
     }
   }
   
+  pub fn from_u32(color: u32) -> Self {
+    let r = ((color >> 8 ) as u8) as f32 / 255.;
+    let g = ((color >> 16) as u8) as f32 / 255.;
+    let b = ((color >> 24) as u8) as f32 / 255.;
+    let a = ((color >> 0 ) as u8) as f32 / 255.;
+    
+    return RGBAColor::newf(r, g, b, a);
+  }
+  
   // other funcs
   
   pub fn write<T: io::Write>(&self, stream: &mut T) -> io::Result<()> {
@@ -50,6 +59,15 @@ impl RGBAColor {
     let a = ((self.a * 255.) as u8) as u32;
     
     return b << 24 | g << 16 | r << 8 | a;
+  }
+  
+  pub fn unsafe_add(&self, other: &Self) -> Self {
+    Self{
+      r: self.r + other.r,
+      g: self.g + other.g,
+      b: self.b + other.b,
+      a: self.a + other.a,
+    }
   }
 }
 

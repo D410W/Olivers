@@ -1,39 +1,37 @@
 use std::fs::File;
 use std::path::Path;
-use std::collections::HashMap;
 use std::io::Read;
 use std::iter::{*};
 
-use crate::{canvas::Canvas, shapes};
+use crate::{ canvas };
+use canvas::Canvas;
 
-enum XmlElementVariant {
-  Canvas,
-  Line,
-  Square,
-  Circle,
-  Polygon,
-  Rectangle,
-  Text,
-}
+// enum XmlElementVariant {
+//   Canvas,
+//   Line,
+//   Square,
+//   Circle,
+//   Polygon,
+//   Rectangle,
+//   Text,
+// }
 
 struct XmlElement {
-  variant: XmlElementVariant,
+//   variant: XmlElementVariant,
   
-  str_attrs: HashMap<String, String>,
-  float_attrs: HashMap<String, f32>,
-  int_attrs: HashMap<String, i32>,
+//   str_attrs: HashMap<String, String>,
+//   float_attrs: HashMap<String, f32>,
+//   int_attrs: HashMap<String, i32>,
   
-  children: Vec<XmlElement>,
+//   children: Vec<XmlElement>,
 }
-
-// <variante id="wasd", teste=2, a=2.0></variante>
 
 enum ParserState {
   Content,
   Element,
 }
 
-pub fn render_xml(canvas: Canvas, file_path: impl AsRef<Path>) { // todo add return type with error
+pub fn render_xml<A: AsMut<[u32]>>(_canvas: Canvas<A>, file_path: impl AsRef<Path>) { // todo add return type with error
   // todo: get file type and throw errors if file not supported
   let mut file = File::open(file_path).unwrap();
   
@@ -43,12 +41,13 @@ pub fn render_xml(canvas: Canvas, file_path: impl AsRef<Path>) { // todo add ret
   
   let tokens = xml_tokenize(&contents);
   
-  let mut element_stack: Vec<XmlElement> = Vec::new();
+  // let mut element_stack: Vec<XmlElement> = Vec::new();
   
   let length = tokens.len();
   let mut position = 0;
     
   let mut state = ParserState::Content;
+  state = ParserState::Element;
   
   while position < length {
     match state {
@@ -69,6 +68,7 @@ pub fn render_xml(canvas: Canvas, file_path: impl AsRef<Path>) { // todo add ret
         
       }
     }
+    position += 1;
   }
   // '\n' -> ' '
   // '  ' -> ' '
@@ -78,9 +78,10 @@ pub fn xml_tokenize(contents: impl AsRef<str>) -> Vec<String> {
   let contents = contents.as_ref();
   let letters: Vec<char> = contents.chars().collect();
   
-  let length = contents.len();
+  let length = letters.len();
   let mut position = 0;
   
+  let symbol_letters = "aáàäãâbcçćĉdeéèëẽêfghiíìïĩîjklmnñńǹoóòöôõpṕqrsśŝtuúùüũûvǘǜṽwxyzAÁÀÄÃÂBCÇĆĈDEÉÈËẼÊFGHIÍÌÏĨÎJKLMNÑŃǸOÓÒÖÔÕPṔQRSŚŜTUÚÙÜŨÛVǗǛṼWXYZ_";
   let spaces = " \n";
   let symbols = vec![
     "<!--",
@@ -94,6 +95,8 @@ pub fn xml_tokenize(contents: impl AsRef<str>) -> Vec<String> {
   
   let mut tokens: Vec<String> = Vec::new();
   
+  let mut state = ParserState::Content;
+  
   while position < length {
     if letters[position] == '"' || // strings
        letters[position] == '\'' {
@@ -106,9 +109,22 @@ pub fn xml_tokenize(contents: impl AsRef<str>) -> Vec<String> {
     } else if let Some(symbol) = match_symbols(&symbols, &letters[position..]){
       tokens.push(symbol.clone());
       position += symbol.len();
-      println!("{}", symbol.len());
+      
+      match symbol.as_ref() {
+        "<" | "</" => { state = ParserState::Element; },
+        ">" | "/>" => { state = ParserState::Content; },
+        _ => (),
+      }
     } else {
-      let (name, offset) = get_word(&letters[(position)..]);
+      let (name, offset);
+      match state {
+        ParserState::Element => {
+          (name, offset) = get_word(&letters[(position)..], symbol_letters, false);
+        },
+        ParserState::Content => {
+          (name, offset) = get_word(&letters[(position)..], spaces, true);
+        },
+      }
       tokens.push(name);
       position += offset;
     }
@@ -167,8 +183,7 @@ fn get_string(text: &[char]) -> (String, usize) {
   return (string.clone(), pos + 1);
 }
 
-fn get_word(text: &[char]) -> (String, usize) {
-  let letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+fn get_word(text: &[char], letters: &str, exclude: bool) -> (String, usize) {
   let mut string = String::new();
   
   let mut pos = 0;
@@ -176,7 +191,7 @@ fn get_word(text: &[char]) -> (String, usize) {
     let c = text[pos];
     
     if c == '\0' { break; }
-    if (!letters.contains(c)) && (string.len() != 0) { break; }
+    if (!letters.contains(c) ^ exclude) && (string.len() != 0) { break; }
     string.push(c);
     
     pos += 1;
